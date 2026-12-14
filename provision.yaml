@@ -1,0 +1,46 @@
+- name: Debian provision script
+  gather_facts: false
+  hosts: all
+  tasks:
+    - name: Install packages
+      become: true
+      package:
+        name: 
+          - apt-listchanges
+          - btop
+          - fastfetch
+          - vim
+          - tmux
+          - tree
+          - locate
+          - ncdu
+          - sl
+          - cloud-guest-utils
+          - adduser
+          - rsync
+        state: present
+    - name: Set hostname to name in inventory
+      become: true
+      hostname:
+        name: "{{ inventory_hostname }}"
+        use: "debian"
+    - name: Copy fastfetch-pam.sh
+      become: true
+      copy:
+        src: scripts/fastfetch-pam.sh
+        dest: /usr/local/bin/fastfetch-pam.sh
+        mode: 755
+        owner: root
+        group: root
+    - name: SSHD fastfetch on ssh login
+      become: true
+      lineinfile:
+        path: /etc/pam.d/sshd
+        line: 'session optional pam_exec.so stdout /usr/local/bin/fastfetch-pam.sh'
+        insertafter: EOF
+    - name: SSHD fastfetch on terminal login
+      become: true
+      lineinfile:
+        path: /etc/pam.d/login
+        line: 'session optional pam_exec.so stdout /usr/local/bin/fastfetch-pam.sh'
+        insertafter: EOF
