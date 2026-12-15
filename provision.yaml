@@ -18,6 +18,7 @@
           - cloud-guest-utils
           - adduser
           - rsync
+          - bind9-dnsutils
         state: present
     - name: Set hostname to name in inventory
       become: true
