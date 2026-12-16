@@ -1,0 +1,6 @@
+[Unit]
+Description=Backup bind mounts
+
+[Service]
+Type=oneshot
+ExecStart=/root/backup-bind-mounts.sh

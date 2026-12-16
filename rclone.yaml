@@ -1,0 +1,73 @@
+- name: Rclone backups
+  gather_facts: false
+  hosts: all
+  vars_files:
+    - secrets.yaml
+  tasks:
+    - name: Get DEB architecture
+      shell: dpkg --print-architecture
+      register: deb_architecture
+
+    - name: Store clean architecture
+      ansible.builtin.set_fact:
+        arch: "{{ deb_architecture.stdout | trim }}"
+
+    - name: Install rclone
+      get_url:
+        url: "https://downloads.rclone.org/v1.72.1/rclone-v1.72.1-linux-{{ arch }}.deb"
+        dest: /tmp
+
+    - name: Install package from deb file
+      become: true
+      apt:
+        deb: /tmp/rclone-v1.72.1-linux-{{ arch }}.deb
+
+    - name: Create rclone config location
+      become: true
+      file:
+        path: /root/.config/rclone
+        state: directory
+
+    - name: Template rclone conf
+      become: true
+      template:
+        src: scripts/rclone.conf.j2
+        owner: root
+        group: root
+        dest: "/root/.config/rclone/rclone.conf"
+        mode: '0600'
+
+    - name: Copy backup script
+      become: true
+      copy:
+        src: scripts/backup-bind-mounts.sh
+        dest: /root/backup-bind-mounts.sh
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Copy service file
+      become: true
+      copy:
+        src: scripts/backup-bind-mounts.service
+        dest: /etc/systemd/system/backup-bind-mounts.service
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Copy timer file
+      become: true
+      copy:
+        src: scripts/backup-bind-mounts.timer
+        dest: /etc/systemd/system/backup-bind-mounts.timer
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Enable and start backup timer
+      become: true
+      systemd:
+        name: backup-bind-mounts.timer
+        enabled: yes
+        state: started
+        daemon_reload: yes
