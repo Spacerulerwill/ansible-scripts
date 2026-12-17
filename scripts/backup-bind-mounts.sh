@@ -20,10 +20,7 @@ echo "Compressing bind mounts to local file"
 tar -I 'zstd -3' -cf "$LOCAL_BACKUP" services
 
 echo "Bringing up all Docker Compose services"
-for compose_file in services/*/compose.yaml; do
-  echo "Bringing up stack using $compose_file"
-  docker compose -f "$compose_file" up -d
-done
+/opt/services/boot_all.sh
 
 echo "Uploading backup to cloud"
 rclone copy --progress "$LOCAL_BACKUP" "$REMOTE_BACKUP"
